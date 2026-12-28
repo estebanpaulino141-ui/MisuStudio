@@ -40,11 +40,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
@@ -294,7 +296,7 @@ fun MizuStudioApp() {
                     OutlinedButton(
                         onClick = {
                             rotation = (rotation + 90) % 360
-                            status = "Rotación seleccionada: $rotation°. Se aplicará en la siguiente actualización de exportación."
+                            status = "Rotación seleccionada: $rotation°. Se aplicará al exportar todos los clips."
                         }, enabled = clips.isNotEmpty(), modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.RotateRight, null); Spacer(Modifier.width(5.dp)); Text("Rotar")
@@ -311,8 +313,16 @@ fun MizuStudioApp() {
                         }
                         val output = File(outputDir, "MizuStudio_${System.currentTimeMillis()}.mp4")
                         val editedItems = clips.map { clip ->
+                            val videoEffects = if (rotation == 0) {
+                                emptyList()
+                            } else {
+                                listOf(ScaleAndRotateTransformation.Builder()
+                                    .setRotationDegrees(rotation.toFloat())
+                                    .build())
+                            }
                             EditedMediaItem.Builder(mediaItem(clip))
                                 .setRemoveAudio(clip.muted)
+                                .setEffects(Effects(emptyList(), videoEffects))
                                 .build()
                         }
                         val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
