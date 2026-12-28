@@ -25,7 +25,7 @@ Hallazgos:
 - El orden de la lista define el orden de reproducción/exportación.
 - La rotación es una variable global y solo se aplica al exportar.
 - Preview y exportación no comparten un modelo/evaluador visual.
-- El bloque de composición Media3 requiere verificar las firmas contra el artefacto 1.5.1 efectivamente resuelto antes de corregirlo. No asumir que el nombre de un método está ausente solo por el error del compilador.
+- El bloque de composición Media3 presenta errores de compilación. La documentación oficial consultada declara `EditedMediaItemSequence.withAudioAndVideoFrom(List<EditedMediaItem>)`, `Composition.Builder(List<EditedMediaItemSequence>)` y `build()`. La firma exacta del artefacto 1.5.1 resuelto en el build debe confirmarse con el classpath/bytecode de ese build antes de modificar código. No se ha aplicado ningún fix.
 
 ## Fase 1 — Refactor de arquitectura
 
@@ -35,7 +35,7 @@ Objetivo: recuperar una compilación verde sin introducir funciones nuevas.
 
 - Inspeccionar la resolución real de dependencias Media3 y confirmar que todos los artefactos Transformer/Effect/ExoPlayer están en 1.5.1.
 - Verificar las firmas de `EditedMediaItemSequence` y `Composition.Builder` para esa versión.
-- Corregir únicamente la construcción de composición/exportación que no compile.
+- HIPÓTESIS — pendiente de verificación: la llamada candidata `Composition.Builder(listOf(sequence)).build()` podría resolver el error del constructor porque la referencia oficial documenta un constructor que recibe `List<EditedMediaItemSequence>`. No aplicar hasta verificar la API 1.5.1 resuelta y recibir aprobación explícita.
 - Ejecutar `./gradlew assembleDebug`.
 - No avanzar hasta obtener compilación verde.
 
@@ -114,6 +114,47 @@ En este orden:
 
 La interfaz solo modifica el modelo; nunca contiene una segunda implementación de la evaluación.
 
+## Acceptance tests
+
+Estos tests se escriben en el commit 2, antes de extraer/refactorizar modelos. Se permite que fallen inicialmente por falta de la arquitectura definitiva; no se permite omitirlos ni posponerlos hasta después del refactor.
+
+### 1. EvaluatorTest
+
+Preparar un `Project` con dos clips ubicados en intervalos de reproducción no ambiguos:
+- Clip A: `mute = true`.
+- Clip B: `transform.rotation = 90°`.
+
+Verificar en los tiempos correspondientes:
+- `evaluate(project, tA).activeClip` identifica Clip A y su `volume` resuelto es `0f`.
+- `evaluate(project, tB).activeClip` identifica Clip B y su `transform.rotation` resuelta es `90f`.
+
+El test debe comprobar también los límites temporales de ambos clips para evitar falsos positivos por solapamientos.
+
+### 2. PreviewEqualsExportTest
+
+Para el mismo `Project` y el mismo `tMs`:
+- Obtener el `FrameState` del camino de preview a través de `evaluate(project, tMs)`.
+- Obtener el `FrameState` que recibe `RenderPipeline` a través del mismo evaluador.
+- Verificar igualdad estructural completa de ambos estados, incluyendo clip activo, tiempos, volumen, transformación y efectos.
+
+El test debe verificar que PreviewPlayer y el coordinador de exportación consumen el resultado del evaluador, no que cada uno reconstruya un estado equivalente por separado. Si se usan interfaces/adaptadores, deben permitir inyectar el mismo evaluador determinista y capturar el estado recibido.
+
+### 3. MainActivityNoStateTest
+
+Añadir una prueba de arquitectura (por ejemplo, inspección del código fuente o regla equivalente de arquitectura) que falle si `MainActivity` declara:
+- `mutableStateListOf<VideoClip>`,
+- una colección paralela de clips editable,
+- estado propio de edición como orden, mute, recorte, rotación, keyframes o velocidad.
+
+Se permite estado estrictamente de presentación/infraestructura (por ejemplo, estado de diálogo, indicador de exportación o conexión del reproductor), pero no una segunda fuente de verdad del proyecto. Todo estado de edición debe proceder de `Project`.
+
+### Condición de aprobación de los tests
+
+- Los tres tests existen desde el commit 2.
+- Pueden quedar inicialmente fallidos hasta que se implemente `Project` y `Evaluator`.
+- Deben pasar después del commit 4 y mantenerse verdes durante las migraciones de exportación y UI.
+- La igualdad se evalúa sobre el `FrameState` completo, no sobre una selección parcial de campos.
+
 ## Fase 2 — Ejecución por tareas
 
 Cada turno tendrá:
@@ -124,15 +165,16 @@ Cada turno tendrá:
 5. Resultado real de compilación y enlace al commit.
 6. Pausa para revisión antes de la tarea siguiente.
 
-Orden de commits previsto:
-1. `fix(media3): corregir Composition y recuperar compilación`
-2. `refactor(core): extraer Project y modelos de timeline`
-3. `feat(core): implementar Evaluator.evaluate y tests`
-4. `refactor(export): hacer RenderPipeline consumidor de FrameState`
-5. `refactor(ui): migrar MainActivity a Project`
-6. `feat(timeline): dibujar y editar pistas desde Project`
-7. `feat(keyframes): interfaz para AnimationTrack`
-8. `feat(speed): editor de SpeedCurve`
+Orden de commits previsto (obligatorio):
+1. `fix(media3): Composition.Builder(listOf(sequence)) + assembleDebug verde` — HIPÓTESIS hasta verificar la firma exacta de Media3 1.5.1 y obtener aprobación; no es un fix autorizado todavía.
+2. `test(core): EvaluatorTest, PreviewEqualsExportTest, MainActivityNoStateTest` — escribir primero los tests, aunque fallen por falta de implementación.
+3. `refactor(core): extraer Project/Timeline/Track/Clip/Keyframe/AnimationTrack/SpeedCurve a core/model`.
+4. `feat(core): Evaluator.evaluate(project, t) — los tests del commit 2 deben pasar aquí`.
+5. `refactor(export): RenderPipeline consume FrameState`.
+6. `refactor(ui): MainActivity lee de Project, sin estado propio`.
+7. `feat(timeline): TimelineView multipista desde Project`.
+8. `feat(keyframes): AnimationTrack editable`.
+9. `feat(speed): SpeedCurve editable`.
 
 ## Criterios de aceptación
 
@@ -140,4 +182,6 @@ Orden de commits previsto:
 - Los tests del evaluador deben pasar antes de conectar nuevas funciones de UI.
 - Preview y exportación deben obtener el estado visual desde el mismo `evaluate(project, tMs)`.
 - No se aceptan cálculos duplicados de estado visual en UI, reproductor o exportador.
+- Los tres Acceptance tests son obligatorios: se escriben en el commit 2 y pasan desde el commit 4 en adelante.
+- Cualquier propuesta concreta de fix no verificada se etiqueta `HIPÓTESIS — pendiente de verificación`; no se aplica sin aprobación explícita.
 - No se declara una APK lista hasta que el workflow termine correctamente y exista un artefacto verificable.
