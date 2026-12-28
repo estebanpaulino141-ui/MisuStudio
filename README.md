@@ -1,24 +1,37 @@
 # MizuStudio
 
-Editor de vídeo para Android. El nombre del repositorio es **MisuStudio**; el nombre visible de la aplicación es **MizuStudio**.
+Editor de vídeo Android. El nombre del repositorio es **MisuStudio**; el nombre visible de la aplicación es **MizuStudio**.
 
-## Estado: MVP 0.1.0
-- Importación de vídeos desde el selector de Android.
-- Vista previa con Media3 ExoPlayer.
-- Recorte inicial/final.
-- Exportación MP4 con Media3 Transformer.
-- Interfaz oscura con Jetpack Compose.
+## Estado: MVP 0.2.0 — editor multiclip inicial
+
+- Importar varios vídeos al mismo proyecto.
+- Línea de tiempo secuencial con duración total.
+- Reproducir la secuencia completa en la vista previa.
+- Tocar un clip de la línea de tiempo para saltar a él.
+- Reordenar clips, subirlos o bajarlos.
+- Eliminar clips.
+- Dividir un clip en el punto de reproducción.
+- Silenciar el audio de clips individuales.
+- Rotar el vídeo exportado en pasos de 90 grados.
+- Exportar todos los clips editados como un solo MP4.
+
+## Pendiente
+
+- Vista previa en tiempo real de efectos y rotación.
+- Recorte fino con tiradores de inicio y final por clip.
+- Pistas independientes de audio, imagen y texto.
+- Transiciones, filtros de color, keyframes y subtítulos.
+- Guardar y reabrir proyectos.
+- Herramientas IA conectadas a servicios reales mediante un backend seguro.
 
 ## Compilar
+
 Requiere JDK 17, Android SDK 35 y Gradle 8.9.
 
 ```bash
 gradle assembleDebug
 ```
 
-El APK se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Alcance previsto
-Línea de tiempo multipista, audio, transiciones, títulos, efectos, keyframes, subtítulos automáticos y herramientas IA. Las funciones IA se conectarán mediante un backend seguro; nunca se guardarán claves API dentro del APK.
-
-> Este MVP es una base inicial. Debe probarse en un dispositivo Android real antes de considerarlo una versión estable.
+Esta versión es una base funcional en desarrollo; debe compilarse y probarse en un dispositivo Android real antes de considerarse estable.
