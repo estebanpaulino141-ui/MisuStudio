@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -230,7 +231,7 @@ fun MizuStudioApp() {
                                 itemsIndexed(clips) { index, clip ->
                                     val active = index == selectedIndex
                                     Row(
-                                        Modifier.fillMaxWidth()
+                                        Modifier.fillMaxWidth().clickable { refreshPlayer(index) }
                                             .background(if (active) Color(0xFF302B4C) else Color(0xFF202631), RoundedCornerShape(10.dp))
                                             .padding(horizontal = 8.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically
